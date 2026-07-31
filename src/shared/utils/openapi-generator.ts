@@ -266,7 +266,8 @@ export const fromOpenApi = (
             response: {
               statusCode,
               body,
-              delay: 0
+              delay: 0,
+              contentType: 'json'
             },
             parameters,
             ...(requestBody ? { requestBody } : {})

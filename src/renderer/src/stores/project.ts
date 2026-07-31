@@ -215,7 +215,8 @@ export const useProjectStore = defineStore('project', () => {
         response: {
           statusCode: 200,
           body: '{\n  "message": "Hello World"\n}',
-          delay: 0
+          delay: 0,
+          contentType: 'json' as const
         }
       }
 
@@ -406,7 +407,8 @@ export const useProjectStore = defineStore('project', () => {
           response: {
             statusCode: route.response?.statusCode || 200,
             body: route.response?.body || '{}',
-            delay: route.response?.delay || 0
+            delay: route.response?.delay || 0,
+            contentType: route.response?.contentType || ('json' as const)
           }
         }
         return window.api.db.addRoute(routePayload)

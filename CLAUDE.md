@@ -6,7 +6,7 @@ Electron + Vue 3 的 mock API server 桌面工具。`src/main`（Electron 主行
 
 ### Issue tracker
 
-Issue 與 PRD 存在此 repo 的 GitHub Issues（`JadeTreeWithWind/Mocky`），用 `gh` CLI 操作。
+Issue 與 spec 以 markdown 存在 `.scratch/<feature-slug>/` 底下，不使用 GitHub Issues。
 See `docs/agents/issue-tracker.md`.
 
 ### Triage labels

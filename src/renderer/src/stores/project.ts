@@ -4,6 +4,7 @@ import { ref } from 'vue'
 // 直接使用全域定義的型別，確保 Single Source of Truth
 import { type Project, type Route, PROJECT_STATUS } from '../../../shared/types'
 import { fromOpenApi } from '../../../shared/utils/openapi-generator'
+import { makeRoute, newRouteInput } from '../../../shared/route-factory'
 
 // --- 7. 核心邏輯與 Store 定義 ---
 
@@ -204,23 +205,7 @@ export const useProjectStore = defineStore('project', () => {
     lastError.value = null
 
     try {
-      const payload = {
-        projectId,
-        method: 'GET' as const,
-        path: '/new-endpoint',
-        description: 'New API Endpoint',
-        tags: [],
-        isActive: true,
-        parameters: [],
-        response: {
-          statusCode: 200,
-          body: '{\n  "message": "Hello World"\n}',
-          delay: 0,
-          contentType: 'json' as const
-        }
-      }
-
-      const newRoute = await window.api.db.addRoute(payload)
+      const newRoute = await window.api.db.addRoute(makeRoute(newRouteInput(projectId)))
       routes.value.push(newRoute)
 
       // Hot Reload
@@ -392,29 +377,24 @@ export const useProjectStore = defineStore('project', () => {
       projects.value.push(newProject)
 
       // 2. 建立路由
-      // 使用 Promise.all 並行寫入以提升效能
-      const routePromises = importedRoutes.map((route) => {
-        // 確保必要欄位存在
-        const routePayload = {
-          projectId: newProject.id,
-          method: route.method || 'GET',
-          path: route.path || '/',
-          description: route.description || '',
-          tags: route.tags || [],
-          isActive: route.isActive ?? true,
-          parameters: route.parameters || [],
-          ...(route.requestBody ? { requestBody: route.requestBody } : {}),
-          response: {
-            statusCode: route.response?.statusCode || 200,
-            body: route.response?.body || '{}',
-            delay: route.response?.delay || 0,
-            contentType: route.response?.contentType || ('json' as const)
-          }
-        }
-        return window.api.db.addRoute(routePayload)
-      })
+      // 欄位已由 fromOpenApi 經 makeRoute 補齊並驗證，此處只補上真正的 projectId
+      // 用 allSettled 而非 all：要等所有寫入結束才清理，否則會與仍在寫入的 addRoute 競態
+      const writes = await Promise.allSettled(
+        importedRoutes.map((route) =>
+          window.api.db.addRoute({ ...route, projectId: newProject.id })
+        )
+      )
+      const failed = writes.find((w) => w.status === 'rejected')
 
-      await Promise.all(routePromises)
+      if (failed) {
+        // 不留下只有部分路由的專案。清理失敗不得掩蓋原始錯誤
+        await deleteProject(newProject.id).catch((cleanupError) =>
+          console.error('[Store] Import cleanup failed:', cleanupError)
+        )
+        // deleteProject 在 DB 回報失敗時不會動 store，這裡確保記憶體不留下幻影專案
+        projects.value = projects.value.filter((p) => p.id !== newProject.id)
+        throw failed.reason
+      }
 
       console.log(
         `[Store] Imported project ${newProject.name} with ${importedRoutes.length} routes`

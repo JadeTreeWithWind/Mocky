@@ -1,6 +1,29 @@
 import { OpenAPIV3 } from 'openapi-types'
 import { v4 as uuidv4 } from 'uuid'
 import { Project, Route, RouteParameter } from '../types'
+import { makeRoute, type NewRoute } from '../route-factory'
+
+type ResponseContentType = Route['response']['contentType']
+
+/** 內部回應格式 → OpenAPI media type */
+const MIME_BY_CONTENT_TYPE: Record<ResponseContentType, string> = {
+  json: 'application/json',
+  html: 'text/html',
+  text: 'text/plain',
+  xml: 'application/xml',
+  pdf: 'application/pdf'
+}
+
+/** OpenAPI media type → 內部回應格式 */
+const CONTENT_TYPE_BY_MIME = Object.fromEntries(
+  Object.entries(MIME_BY_CONTENT_TYPE).map(([contentType, mime]) => [mime, contentType])
+) as Record<string, ResponseContentType>
+
+/**
+ * fromOpenApi 在專案建立之前執行，當下還沒有真正的 projectId，
+ * 但 schema 要求它是 uuid。匯入端拿到新專案 ID 後必須覆寫這個值。
+ */
+export const PLACEHOLDER_PROJECT_ID = '00000000-0000-4000-8000-000000000000'
 
 export interface ProjectInfo {
   name: string
@@ -50,14 +73,7 @@ export const toOpenApi = (project: ProjectInfo | Project, routes: Route[]): Open
 
     // 2. Build Operation Object
     const routeContentType = route.response.contentType ?? 'json'
-    const mimeTypeMap: Record<string, string> = {
-      json: 'application/json',
-      html: 'text/html',
-      text: 'text/plain',
-      xml: 'application/xml',
-      pdf: 'application/pdf'
-    }
-    const responseMimeType = mimeTypeMap[routeContentType] ?? 'application/json'
+    const responseMimeType = MIME_BY_CONTENT_TYPE[routeContentType] ?? 'application/json'
 
     let responseMediaType: OpenAPIV3.MediaTypeObject
     if (routeContentType === 'pdf') {
@@ -159,14 +175,14 @@ export const toOpenApi = (project: ProjectInfo | Project, routes: Route[]): Open
  */
 export const fromOpenApi = (
   document: OpenAPIV3.Document
-): { project: Partial<Project>; routes: Partial<Route>[] } => {
+): { project: Partial<Project>; routes: NewRoute[] } => {
   const project: Partial<Project> = {
     name: document.info.title || 'Imported Project',
     description: document.info.description,
     version: document.info.version || '1.0.0'
   }
 
-  const routes: Partial<Route>[] = []
+  const routes: NewRoute[] = []
 
   if (document.paths) {
     Object.entries(document.paths).forEach(([path, pathItem]) => {
@@ -176,12 +192,12 @@ export const fromOpenApi = (
 
       methods.forEach((method) => {
         const operation = pathItem[method as keyof OpenAPIV3.PathItemObject] as
-          | OpenAPIV3.OperationObject
-          | undefined
+          OpenAPIV3.OperationObject | undefined
 
         if (operation) {
           let statusCode = 200
           let body = '{}'
+          let contentType: ResponseContentType = 'json'
 
           if (operation.responses) {
             const successKey =
@@ -193,16 +209,27 @@ export const fromOpenApi = (
               if (!isNaN(code)) statusCode = code
 
               const responseObj = operation.responses[successKey] as OpenAPIV3.ResponseObject
-              if (responseObj && responseObj.content && responseObj.content['application/json']) {
-                const mediaType = responseObj.content['application/json']
-                if (mediaType.example !== undefined) {
-                  body = JSON.stringify(mediaType.example, null, 2)
-                } else if (mediaType.examples) {
-                  const firstExKey = Object.keys(mediaType.examples)[0]
-                  const exampleObj = mediaType.examples[firstExKey]
-                  if (exampleObj && 'value' in exampleObj) {
-                    body = JSON.stringify(exampleObj.value, null, 2)
-                  }
+              // 挑第一個認得的 media type，來源若標明非 JSON 就不降級成 JSON
+              const mimeEntry = Object.entries(responseObj?.content ?? {}).find(
+                ([mime]) => CONTENT_TYPE_BY_MIME[mime]
+              )
+
+              if (mimeEntry) {
+                const [mime, mediaType] = mimeEntry
+                contentType = CONTENT_TYPE_BY_MIME[mime]
+
+                let example = mediaType.example
+                if (example === undefined && mediaType.examples) {
+                  const firstExample = Object.values(mediaType.examples)[0]
+                  if (firstExample && 'value' in firstExample) example = firstExample.value
+                }
+
+                if (example !== undefined) {
+                  // 非 JSON 的 example 通常已是字串；若來源給了物件，序列化總比 "[object Object]" 好
+                  body =
+                    contentType === 'json' || typeof example !== 'string'
+                      ? JSON.stringify(example, null, 2)
+                      : example
                 }
               }
             }
@@ -256,23 +283,18 @@ export const fromOpenApi = (
             }
           }
 
-          const route: Partial<Route> = {
-            id: uuidv4(),
-            path: internalPath,
-            method: method.toUpperCase() as Route['method'],
-            description: operation.summary || operation.description || '',
-            tags: operation.tags || [],
-            isActive: true,
-            response: {
-              statusCode,
-              body,
-              delay: 0,
-              contentType: 'json'
-            },
-            parameters,
-            ...(requestBody ? { requestBody } : {})
-          }
-          routes.push(route)
+          routes.push(
+            makeRoute({
+              projectId: PLACEHOLDER_PROJECT_ID,
+              path: internalPath,
+              method: method.toUpperCase() as Route['method'],
+              description: operation.summary || operation.description || '',
+              tags: operation.tags || [],
+              response: { statusCode, body, contentType },
+              parameters,
+              ...(requestBody ? { requestBody } : {})
+            })
+          )
         }
       })
     })
@@ -336,7 +358,10 @@ function mergeSchemas(
   if (b.nullable && !b.type) return a.type ? { ...a, nullable: true } : b
 
   // widen integer to number if any sample is non-integer
-  if ((a.type === 'integer' || a.type === 'number') && (b.type === 'integer' || b.type === 'number')) {
+  if (
+    (a.type === 'integer' || a.type === 'number') &&
+    (b.type === 'integer' || b.type === 'number')
+  ) {
     return { type: a.type === 'integer' && b.type === 'integer' ? 'integer' : 'number' }
   }
 

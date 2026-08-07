@@ -23,7 +23,7 @@
 |---|---|---|---|---|
 | 1 | preload API 契約收攏 | Strong | preload / shared | ✅ **已完成**（2026-08-07） |
 | 2 | mock 回應建構抽成純函式 | Strong | main | ✅ **已完成**（2026-08-07） |
-| 3 | 有效 Port 規則收攏 | Worth exploring | main / shared | 待辦 |
+| 3 | 有效 Port 規則收攏 | Worth exploring | main / shared | ✅ **已完成**（2026-08-07） |
 | 4 | 群組重排演算法搬出 view | Worth exploring | renderer | 待辦 |
 | 5 | 自動存檔 seam | Worth exploring | renderer | 待辦 |
 | 6 | schema 成為列舉唯一來源 | Worth exploring | renderer / shared | 待辦 |
@@ -39,7 +39,7 @@
 7              （等 5 做完再回頭評估要不要拆）
 ```
 
-**下一個做 #3**：#2 已經在 `server.ts` 鋪好了 seam 與 `src/main` 的測試慣例，port 規則的純規則可以直接掛上去。
+**下一個做 #4**：獨立、最便宜，且 renderer 層目前還沒有任何測試。
 
 ---
 
@@ -84,9 +84,9 @@ mock server 最核心的規則——一筆 Route 對應什麼狀態碼、什麼 
 
 ---
 
-## 3 · 收攏「有效 Port」的三份定義
+## 3 · 收攏「有效 Port」的三份定義 ✅ 已完成
 
-**強度**：Worth exploring ｜ **依賴**：建議排在 #2 之後（同樣動 `server.ts`）
+**強度**：Worth exploring ｜ **狀態**：已實作，spec 與票在 `.scratch/port-rules/`
 
 **Files**
 - `src/shared/types.ts:20` — `min(1).max(65535)`，只驗證已存的 Project，不驗證 start 時傳入的 port
@@ -106,6 +106,8 @@ mock server 最核心的規則——一筆 Route 對應什麼狀態碼、什麼 
 - 順手修掉 `||` 對 0 的誤判
 
 **Deletion test**：**集中**——但規模小（三處各一兩行）。價值在於它是 route-factory 同一招的直接延伸，成本幾乎為零。
+
+**成果**：`src/shared/port.ts`（上下界、預設值、`resolvePort` 純函式）+ 7 支測試。實際收攏的是**八處**不是三處——`8000` 有五份手抄本（IPC、匯入、彈窗預設值、彈窗表單重置、RouteEditor 預覽網址），`65535` 有三份（schema、`server.ts` 的 `maxPort`、彈窗 input 的 `max`）。判準從「falsy 嗎」換成「是不是有效 port」；註記：把 `||` 改成 `??` 不是修法，Node 會把 port `0` 當成「隨機分配」。
 
 ---
 

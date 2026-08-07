@@ -6,8 +6,8 @@ import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useProjectStore } from '../stores/project'
 import { useUIStore } from '../stores/ui'
-import { PROJECT_STATUS } from '../../../shared/types'
-import { UNGROUPED_NAME } from '../constants'
+import { PROJECT_STATUS, type Route } from '../../../shared/types'
+import { belongsToGroup, reorderWithinGroup } from '../composables/useRouteGrouping'
 import RouteEditor from '../components/RouteEditor.vue'
 import ProjectSidebar from '../components/ProjectSidebar.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
@@ -56,43 +56,18 @@ const isServerRunning = computed(() => currentProject.value?.status === PROJECT_
 
 /**
  * 處理群組內的排序 (Drag & Drop)
- * 將群組內的新順序套用到全域列表，同時保留非此群組項目的位置
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const handleGroupReorder = (groupName: string, newGroupRoutes: any[]): void => {
-  // 1. 複製當前完整列表
-  const newFullList = [...routes.value]
+const handleGroupReorder = (groupName: string, newGroupRoutes: Route[]): void => {
+  const newFullList = reorderWithinGroup(routes.value, groupName, newGroupRoutes)
 
-  // 2. 找出此群組原本包含哪些路由的「全域索引位置」
-  // 邏輯：遍歷全域列表，若該路由屬於此群組，則記錄其 Index
-  const targetIndices: number[] = []
-
-  newFullList.forEach((r, index) => {
-    // 判斷該路由是否屬於目前正在操作的群組
-    const rTags = r.tags || []
-    const isUngrouped = groupName === UNGROUPED_NAME && rTags.length === 0
-    const hasTag = rTags.includes(groupName)
-
-    if (isUngrouped || hasTag) {
-      targetIndices.push(index)
-    }
-  })
-
-  // 安全檢查：數量應該要一致
-  if (targetIndices.length !== newGroupRoutes.length) {
+  if (!newFullList) {
     console.warn('[Reorder] Count mismatch, skipping update', {
-      expected: targetIndices.length,
+      expected: routes.value.filter((r) => belongsToGroup(r, groupName)).length,
       actual: newGroupRoutes.length
     })
     return
   }
 
-  // 3. 將新的群組順序，依序填入原本的索引位置 (Preserve Slots)
-  targetIndices.forEach((targetIndex, i) => {
-    newFullList[targetIndex] = newGroupRoutes[i]
-  })
-
-  // 4. 更新 Store
   projectStore.reorderRoutes(projectId.value, newFullList)
 }
 

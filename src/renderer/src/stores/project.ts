@@ -5,6 +5,7 @@ import { ref } from 'vue'
 import { type Project, type Route, PROJECT_STATUS } from '../../../shared/types'
 import { fromOpenApi } from '../../../shared/utils/openapi-generator'
 import { makeRoute, newRouteInput } from '../../../shared/route-factory'
+import { resolvePort } from '../../../shared/port'
 
 // --- 7. 核心邏輯與 Store 定義 ---
 
@@ -365,11 +366,11 @@ export const useProjectStore = defineStore('project', () => {
       const { project, routes: importedRoutes } = fromOpenApi(openApiDoc)
 
       // 1. 建立專案
-      // 若匯入的資料沒有 port，預設使用 8000 (之後啟動時會自動+1)
+      // 匯入的資料沒有 port 時落定成預設值 (之後啟動時會自動+1)
       const newProjectPayload = {
         name: project.name || 'Imported Project',
         description: project.description || '',
-        port: project.port || 8000,
+        port: resolvePort(project.port),
         version: project.version || '1.0.0'
       }
 

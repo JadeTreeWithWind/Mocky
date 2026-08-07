@@ -4,6 +4,8 @@ import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { X } from 'lucide-vue-next'
 
+import { DEFAULT_PORT, MAX_PORT, MIN_PORT } from '../../../shared/port'
+
 const { t } = useI18n()
 
 // --- 2. 類型定義 (Type Definitions) ---
@@ -22,8 +24,6 @@ interface Props {
 }
 
 // --- 3. 常量宣告 (Constants) ---
-/** 預設的服務連接埠號 */
-const DEFAULT_PORT = 8000
 const DEFAULT_VERSION = '1.0.0'
 
 // --- 4. 屬性與事件 (Props & Emits) ---
@@ -204,8 +204,8 @@ onUnmounted(() => {
               <input
                 v-model.number="projectPort"
                 type="number"
-                min="1"
-                max="65535"
+                :min="MIN_PORT"
+                :max="MAX_PORT"
                 class="w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
               />
             </div>

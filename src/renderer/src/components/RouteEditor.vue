@@ -9,6 +9,7 @@ import RouteEditorHeader from './RouteEditorHeader.vue'
 import RouteResponseEditor from './RouteResponseEditor.vue'
 import { SAVE_STATUS, type SaveStatus } from '../constants'
 import type { Route } from '../../../shared/types'
+import { DEFAULT_PORT } from '../../../shared/port'
 
 // --- 2. 類型定義 (Type Definitions) ---
 const props = defineProps<{
@@ -44,7 +45,7 @@ const route = computed(() => {
  * 若未運行則顯示設定的 Port
  */
 const port = computed(() => {
-  if (!route.value) return 8000
+  if (!route.value) return DEFAULT_PORT
   const projectId = route.value.projectId
 
   // 優先檢查是否有正在運行的 Port
@@ -53,7 +54,7 @@ const port = computed(() => {
 
   // 否則查找專案設定
   const project = projectStore.projects.find((p) => p.id === projectId)
-  return project?.port || 8000
+  return project?.port ?? DEFAULT_PORT
 })
 
 // --- 7. 核心邏輯與函數 (Functions/Methods) ---

@@ -52,7 +52,7 @@ export function useRouteGrouping(
   groupedRoutes: ComputedRef<{ name: string; routes: Route[] }[]>
 } {
   /**
-   * Filter routes based on search query
+   * 依搜尋字串過濾路由
    */
   const filteredRoutes = computed(() => {
     const query = searchQuery.value.trim().toLowerCase()
@@ -67,23 +67,40 @@ export function useRouteGrouping(
 
   /**
    * 依 tag 分組：具名群組照名稱排序，未分組排最後。
-   * 群組歸屬走 belongsToGroup，與拖拉重排是同一個判斷。
+   *
+   * 未分組的判斷共用 belongsToGroup，與拖拉重排是同一個答案。具名群組則反向由
+   * tag 建 map——若也改成「逐組 filter」會把一次遍歷變成每組掃一次全表，
+   * 為了共用一個判斷付這個代價不划算。
    *
    * 每條路由不是有 tag（落進某個具名群組）就是沒有（落進未分組），
    * 所以 list 非空時必然至少形成一組——不需要「沒形成任何群組」的退路。
    */
   const groupedRoutes = computed(() => {
     const list = filteredRoutes.value
+    const byTag = new Map<string, Route[]>()
+    const ungrouped: Route[] = []
 
-    const names = Array.from(new Set(list.flatMap((r) => r.tags ?? []))).sort()
-    if (list.some((r) => belongsToGroup(r, UNGROUPED_NAME))) {
-      names.push(UNGROUPED_NAME)
+    list.forEach((r) => {
+      if (belongsToGroup(r, UNGROUPED_NAME)) {
+        ungrouped.push(r)
+        return
+      }
+      r.tags.forEach((tag) => {
+        const bucket = byTag.get(tag)
+        if (bucket) bucket.push(r)
+        else byTag.set(tag, [r])
+      })
+    })
+
+    const groups = Array.from(byTag.keys())
+      .sort()
+      .map((name) => ({ name, routes: byTag.get(name)! }))
+
+    if (ungrouped.length > 0) {
+      groups.push({ name: UNGROUPED_NAME, routes: ungrouped })
     }
 
-    return names.map((name) => ({
-      name,
-      routes: list.filter((r) => belongsToGroup(r, name))
-    }))
+    return groups
   })
 
   return {

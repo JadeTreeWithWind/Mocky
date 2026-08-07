@@ -6,6 +6,7 @@ import fastifyCors from '@fastify/cors'
 
 import type { Route } from '../shared/types'
 import { toOpenApi } from '../shared/utils/openapi-generator'
+import { planResponse } from './response-plan'
 
 // --- 7. 核心邏輯與函數 (Functions/Methods) ---
 
@@ -150,39 +151,17 @@ class ServerManager {
             method: route.method,
             url: route.path,
             handler: async (_request, reply) => {
-              // 1. Delay
-              if (route.response.delay > 0) {
-                await new Promise((resolve) => setTimeout(resolve, route.response.delay))
+              // 回應內容的規則在 planResponse，這裡只負責照著送
+              const plan = planResponse(route)
+
+              if (plan.delay > 0) {
+                await new Promise((resolve) => setTimeout(resolve, plan.delay))
               }
 
-              // 2. Status Code
-              reply.code(route.response.statusCode)
+              reply.code(plan.statusCode).type(plan.mimeType)
+              if (plan.headers) reply.headers(plan.headers)
 
-              // 3. Content-Type & Body
-              const contentType = route.response.contentType ?? 'json'
-              const mimeType =
-                ({ json: 'application/json', html: 'text/html', text: 'text/plain', xml: 'application/xml', pdf: 'application/pdf' } as Record<string, string>)[contentType] ?? 'application/json'
-
-              if (contentType === 'json') {
-                try {
-                  reply.type(mimeType)
-                  return JSON.parse(route.response.body)
-                } catch {
-                  return reply.type('text/plain').send(route.response.body)
-                }
-              }
-
-              if (contentType === 'pdf') {
-                try {
-                  const buffer = Buffer.from(route.response.body, 'base64')
-                  reply.header('Content-Disposition', 'inline; filename="response.pdf"')
-                  return reply.type(mimeType).send(buffer)
-                } catch {
-                  return reply.type(mimeType).send(route.response.body)
-                }
-              }
-
-              return reply.type(mimeType).send(route.response.body)
+              return reply.send(plan.body)
             }
           })
           console.log(`[Server] Mounted ${route.method} ${route.path}`)

@@ -1,18 +1,13 @@
 import { OpenAPIV3 } from 'openapi-types'
 import { v4 as uuidv4 } from 'uuid'
-import { Project, Route, RouteParameter } from '../types'
+import {
+  MIME_BY_CONTENT_TYPE,
+  Project,
+  ResponseContentType,
+  Route,
+  RouteParameter
+} from '../types'
 import { makeRoute, type NewRoute } from '../route-factory'
-
-type ResponseContentType = Route['response']['contentType']
-
-/** 內部回應格式 → OpenAPI media type */
-const MIME_BY_CONTENT_TYPE: Record<ResponseContentType, string> = {
-  json: 'application/json',
-  html: 'text/html',
-  text: 'text/plain',
-  xml: 'application/xml',
-  pdf: 'application/pdf'
-}
 
 /** OpenAPI media type → 內部回應格式 */
 const CONTENT_TYPE_BY_MIME = Object.fromEntries(

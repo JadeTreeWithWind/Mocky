@@ -68,3 +68,17 @@ export type Project = z.infer<typeof ProjectSchema>
 export type Route = z.infer<typeof RouteSchema>
 export type RouteParameter = z.infer<typeof RouteParameterSchema>
 export type DBSchemaType = z.infer<typeof DBSchema>
+export type ResponseContentType = Route['response']['contentType']
+
+/**
+ * 內部回應格式 → media type。
+ * 這是全 repo 唯一一份：mock server 實際送出的 Content-Type 與 OpenAPI 文件共用它，
+ * 兩者才不可能分岔。新增回應格式時只改上面 RouteSchema 的 enum 與這張表。
+ */
+export const MIME_BY_CONTENT_TYPE: Record<ResponseContentType, string> = {
+  json: 'application/json',
+  html: 'text/html',
+  text: 'text/plain',
+  xml: 'application/xml',
+  pdf: 'application/pdf'
+}

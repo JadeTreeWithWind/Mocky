@@ -1,5 +1,6 @@
 // --- 1. 外部引用 (Imports) ---
 import { z } from 'zod'
+import { MAX_PORT, MIN_PORT } from './port'
 
 // --- 2. 類型定義 (Type Definitions) ---
 // ※ Zod Schema 在這裡定義，作為型別與驗證的 Single Source of Truth
@@ -17,7 +18,7 @@ export const ProjectSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
   description: z.string().optional(),
-  port: z.number().int().min(1).max(65535),
+  port: z.number().int().min(MIN_PORT).max(MAX_PORT),
   createdAt: z.string(),
   updatedAt: z.string(),
   version: z.string().default('1.0.0'),

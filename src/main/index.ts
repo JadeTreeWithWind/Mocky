@@ -9,6 +9,7 @@ import icon from '../../resources/icon.png?asset'
 import { dbService } from './db'
 import { serverManager } from './server'
 import { IPC_CHANNELS } from '../shared/ipc-channels'
+import { resolvePort } from '../shared/port'
 import { toOpenApi } from '../shared/utils/openapi-generator'
 import { generateRedocHtml } from './utils/htmlGenerator'
 
@@ -184,7 +185,7 @@ function registerIpcHandlers(): void {
       if (!payload || !payload.projectId) throw new Error('Missing server payload')
       return await serverManager.start(
         payload.projectId,
-        payload.port || 8000,
+        resolvePort(payload.port),
         payload.routes || [],
         payload.projectInfo || { name: 'Unknown Project' }
       )

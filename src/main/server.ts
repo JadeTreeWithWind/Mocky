@@ -5,6 +5,7 @@ import fastifySwaggerUi from '@fastify/swagger-ui'
 import fastifyCors from '@fastify/cors'
 
 import type { Route } from '../shared/types'
+import { MAX_PORT } from '../shared/port'
 import { toOpenApi } from '../shared/utils/openapi-generator'
 import { planResponse } from './response-plan'
 
@@ -56,7 +57,6 @@ class ServerManager {
    */
   private async findAvailablePort(startPort: number): Promise<number> {
     let port = startPort
-    const maxPort = 65535
     // 限制嘗試次數避免無窮迴圈
     let attempts = 0
 
@@ -67,7 +67,7 @@ class ServerManager {
       }
       port++
       attempts++
-      if (port > maxPort) {
+      if (port > MAX_PORT) {
         throw new Error('No available ports found within range')
       }
     }

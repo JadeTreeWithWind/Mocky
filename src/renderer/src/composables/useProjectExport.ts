@@ -20,7 +20,7 @@ export function useProjectExport(): {
 
     try {
       // Get all routes for the project
-      // Note: We access window.api directly here as strictly typed in env.d.ts
+      // Note: window.api is typed by the PreloadApi contract in shared/preload-api.ts
       const routes = await window.api.db.getRoutesByProjectId(projectId)
 
       // Convert to OpenAPI format

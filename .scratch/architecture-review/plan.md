@@ -24,7 +24,7 @@
 | 1 | preload API 契約收攏 | Strong | preload / shared | ✅ **已完成**（2026-08-07） |
 | 2 | mock 回應建構抽成純函式 | Strong | main | ✅ **已完成**（2026-08-07） |
 | 3 | 有效 Port 規則收攏 | Worth exploring | main / shared | ✅ **已完成**（2026-08-07） |
-| 4 | 群組重排演算法搬出 view | Worth exploring | renderer | 待辦 |
+| 4 | 群組重排演算法搬出 view | Worth exploring | renderer | ✅ **已完成**（2026-08-07） |
 | 5 | 自動存檔 seam | Worth exploring | renderer | 待辦 |
 | 6 | schema 成為列舉唯一來源 | Worth exploring | renderer / shared | 待辦 |
 | 7 | project store 拆分 | Speculative | renderer | **先不做**（記錄用） |
@@ -39,7 +39,7 @@
 7              （等 5 做完再回頭評估要不要拆）
 ```
 
-**下一個做 #4**：獨立、最便宜，且 renderer 層目前還沒有任何測試。
+**下一個做 #6**：獨立、成本低；#5 風險最高，留到有餘裕再做。
 
 ---
 
@@ -111,9 +111,9 @@ mock server 最核心的規則——一筆 Route 對應什麼狀態碼、什麼 
 
 ---
 
-## 4 · 群組重排演算法搬出 view
+## 4 · 群組重排演算法搬出 view ✅ 已完成
 
-**強度**：Worth exploring ｜ **依賴**：無 ｜ **最便宜的一個**
+**強度**：Worth exploring ｜ **狀態**：已實作，spec 與票在 `.scratch/group-reorder/`
 
 **Files**
 - `src/renderer/src/views/ProjectDetailView.vue:62-97` — `handleGroupReorder`，36 行 / 全檔 309 行
@@ -132,6 +132,8 @@ mock server 最核心的規則——一筆 Route 對應什麼狀態碼、什麼 
 - view 退回成接線
 
 **Deletion test**：**集中**——搬進 `useRouteGrouping` 後，「路由怎麼分組、怎麼排」是一個問題一個答案。
+
+**成果**：`reorderWithinGroup` 與 `belongsToGroup` 進 `useRouteGrouping.ts`，view 從 36 行降到 14 行；renderer 第一支測試（12 支）。分組改走同一個歸屬判斷，實作從 38 行降到 17 行——舊版「沒形成任何群組」的退路不可達，已刪除。等價比對：1500 次隨機 fixture 新舊輸出零差異。順手修掉 view 的 `any[]` 與 eslint 抑制註解。
 
 ---
 

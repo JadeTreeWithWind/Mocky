@@ -22,7 +22,7 @@
 | # | 候選 | 強度 | 層 | 狀態 |
 |---|---|---|---|---|
 | 1 | preload API 契約收攏 | Strong | preload / shared | ✅ **已完成**（2026-08-07） |
-| 2 | mock 回應建構抽成純函式 | Strong | main | 待辦 |
+| 2 | mock 回應建構抽成純函式 | Strong | main | ✅ **已完成**（2026-08-07） |
 | 3 | 有效 Port 規則收攏 | Worth exploring | main / shared | 待辦 |
 | 4 | 群組重排演算法搬出 view | Worth exploring | renderer | 待辦 |
 | 5 | 自動存檔 seam | Worth exploring | renderer | 待辦 |
@@ -39,7 +39,7 @@
 7              （等 5 做完再回頭評估要不要拆）
 ```
 
-**下一個做 #2**：它讓 `src/main` 第一次有測試——這是目前覆蓋率的最大缺口，而且抽出的純函式正是 mock server 最核心的規則。
+**下一個做 #3**：#2 已經在 `server.ts` 鋪好了 seam 與 `src/main` 的測試慣例，port 規則的純規則可以直接掛上去。
 
 ---
 
@@ -57,9 +57,9 @@
 
 ---
 
-## 2 · 把「一筆 Route 該回什麼」從 Fastify 閉包裡挖出來
+## 2 · 把「一筆 Route 該回什麼」從 Fastify 閉包裡挖出來 ✅ 已完成
 
-**強度**：Strong ｜ **依賴**：無
+**強度**：Strong ｜ **狀態**：已實作，spec 與票在 `.scratch/mock-response-plan/`
 
 **Files**
 - `src/main/server.ts:84-212`（`start()` 單一方法）
@@ -79,6 +79,8 @@ mock server 最核心的規則——一筆 Route 對應什麼狀態碼、什麼 
 - `src/main` 的第一支測試
 
 **Deletion test**：抽出後再刪掉它，複雜度會被迫**集中**——這段邏輯本來就沒有第二個歸屬。
+
+**成果**：`planResponse` 純函式（`src/main/response-plan.ts`）+ `src/main` 第一支測試（7 支）；handler 從 25 行降到 8 行、`server.ts` 淨 −23 行；mime 對照表移到 `src/shared/types.ts`，兩份手抄本合一。唯一行為改變：JSON body 原字串直送，不再重新序列化。
 
 ---
 
